@@ -1,0 +1,26 @@
+name: Open a pull request for a review check
+on:
+  push:
+    branches: [connection-check-workflow]
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  open:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "connection-check-${GITHUB_RUN_NUMBER}"
+          printf 'A change for checking that a review is posted through a new connection.\n\nIt is safe to close this pull request and delete its branch.\n' > CONNECTION-CHECK.md
+          git add CONNECTION-CHECK.md
+          git commit -m "Add a file to check the review connection"
+          git push origin "connection-check-${GITHUB_RUN_NUMBER}"
+      - run: |
+          gh pr create --base master --head "connection-check-${GITHUB_RUN_NUMBER}" \
+            --title "Check that a review is posted through a new connection" \
+            --body "A throwaway pull request, opened by GitHub Actions, so that a review can be requested from @iamlasse. It can be closed and its branch deleted afterwards."
+        env:
+          GH_TOKEN: ${{ github.token }}
